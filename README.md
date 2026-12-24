@@ -10,6 +10,22 @@ For Windows 10 or 11 with an NVIDIA graphics card. No programming needed.
 2. Right-click it and choose "Extract All".
 3. In the new folder, double-click Install. `READ ME FIRST.txt` there explains the rest.
 
+## From full match to rallies
+
+**1. Open the app and add your match.** Open Volleyball Highlights from the desktop. It opens in your browser. Paste a YouTube link and press **Find rallies**.
+
+![The home page with a YouTube link pasted in, next to the Find rallies button](docs/1-paste-link.png)
+
+For a video on your computer, right-click the file, choose "Copy as path", and paste that instead.
+
+**2. Wait while it finds the rallies.** This takes a few minutes, longer for long videos. The bar shows how far along it is.
+
+![A progress bar that reads Finding the ball and players, 86%](docs/2-progress.png)
+
+**3. Your match opens, cut into rallies.** Each row on the right is one rally, with when it starts and how long it lasts. The time between rallies is left out. Click a rally to watch it, then press **A** to add it to your reel or **S** to skip it.
+
+![A match open in the app, with the video on the left and a list of 37 rallies on the right](docs/3-rallies.jpg)
+
 ## Setup from the code
 
 Needs Python and [ffmpeg](https://ffmpeg.org/). An NVIDIA GPU makes detection much faster.
