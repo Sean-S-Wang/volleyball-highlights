@@ -11,7 +11,7 @@ import numpy as np
 from highlights.features import ROOT
 
 INSTALLER = ROOT / "installer"
-OUT = ROOT / "dist" / "Volleyball Highlights.zip"
+OUT = ROOT / "dist" / "Volleyball-Highlights.zip"
 TOP = "Volleyball Highlights/"
 
 

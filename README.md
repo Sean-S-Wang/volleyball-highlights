@@ -2,7 +2,15 @@
 
 Paste a match video, get it cut into rallies, choose the good ones, export a reel. Everything runs on this computer.
 
-## Setup
+## Install on Windows
+
+For Windows 10 or 11 with an NVIDIA graphics card. No programming needed.
+
+1. Download [Volleyball-Highlights.zip](https://github.com/Sean-S-Wang/volleyball-highlights/releases/latest/download/Volleyball-Highlights.zip).
+2. Right-click it and choose "Extract All".
+3. In the new folder, double-click Install. `READ ME FIRST.txt` there explains the rest.
+
+## Setup from the code
 
 Needs Python and [ffmpeg](https://ffmpeg.org/). An NVIDIA GPU makes detection much faster.
 
@@ -33,7 +41,7 @@ A detector finds the ball ten times a second. While the ball keeps going above h
 
     .venv\Scripts\python.exe -m tools.make_installer
 
-This makes `dist/Volleyball Highlights.zip`, for Windows with an NVIDIA graphics card. They unzip it and double-click Install. It holds the app and the trained play model, not your videos, picks or labels. Their copy cannot be retrained, because the labels are not in it. To update them, send a new zip: installing over the old one keeps their matches.
+This makes `dist/Volleyball-Highlights.zip`, for Windows with an NVIDIA graphics card. They unzip it and double-click Install. It holds the app and the trained play model, not your videos, picks or labels. Their copy cannot be retrained, because the labels are not in it. To update them, send a new zip: installing over the old one keeps their matches.
 
 ## Checking accuracy
 
