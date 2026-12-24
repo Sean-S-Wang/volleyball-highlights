@@ -1,0 +1,55 @@
+VOLLEYBALL HIGHLIGHTS
+
+Turns a volleyball match video into a highlight reel. It finds the rallies,
+you pick the good ones, and it makes the video.
+
+You need Windows 10 or 11, an NVIDIA graphics card, 15 GB of free space and
+an internet connection.
+
+
+INSTALL (once)
+
+1. Right-click the zip file and choose "Extract All". Don't run anything from
+   inside the zip.
+2. In the new folder, double-click Install (it may show as Install.bat).
+   If Windows says it protected your PC, that is because this app isn't from
+   a registered company. If you trust the person who sent it to you, click
+   "More info", then "Run anyway".
+3. Wait for "Done". It downloads about 3.5 GB, so it can take a while.
+   If it stops, run Install again and it carries on.
+
+You can then delete the zip and the folder you extracted.
+
+
+MAKE A REEL
+
+1. Open Volleyball Highlights from the desktop. A black window opens, then the
+   app opens in your browser. Keep the black window open while you use it.
+2. Paste a YouTube link and press Find rallies. This takes several minutes for
+   a full match.
+   For a video on your computer: right-click the file, choose "Copy as path",
+   and paste that instead.
+3. To follow one player, choose "Follow a player" and click them in the video.
+   "Best bets first" then puts their most likely attacks at the top. The first
+   time for each player takes a few minutes.
+4. Watch each rally. Press A to add it to the reel or S to skip it.
+5. Export the reel. It is saved in your Videos folder, in
+   "Volleyball Highlights".
+
+Videos filmed from a tripod behind or beside the court work best.
+
+
+IF SOMETHING GOES WRONG
+
+"The graphics card could not be used": update the driver from
+   nvidia.com/drivers, restart the PC, and run Install again.
+A YouTube video won't download: close the app and open it again, which updates
+   the downloader. Private videos don't work.
+The browser page stops responding: check the black window is still open.
+
+
+REMOVE IT
+
+Paste %LOCALAPPDATA% into the File Explorer address bar, delete the
+VolleyballHighlights folder, then delete the desktop icon. Your finished reels
+stay in your Videos folder.

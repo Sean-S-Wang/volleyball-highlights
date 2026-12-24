@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volleyball highlights</title>
+<style>
+:root { color-scheme: dark; --bg:#10151c; --panel:#19212b; --line:#2b3643; --text:#e9eef4; --dim:#98a6b5; --keep:#4cc38a; --skip:#e5716b; --accent:#5aa9f0; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 "Segoe UI", system-ui, sans-serif; }
+button, input { font:inherit; color:inherit; }
+button { background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:8px 14px; cursor:pointer; }
+button:hover { border-color:var(--dim); }
+button:disabled { opacity:.45; cursor:default; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#08131f; font-weight:600; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+kbd { font:12px Consolas, monospace; border:1px solid currentColor; border-radius:4px; padding:0 5px; opacity:.7; margin-left:6px; }
+#home { max-width:680px; margin:12vh auto 0; padding:0 20px; }
+h1 { font-size:26px; margin:0 0 6px; }
+p { color:var(--dim); margin:0 0 18px; }
+form { display:flex; gap:8px; }
+form input { flex:1; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:10px 12px; }
+#matches { margin-top:30px; display:grid; gap:8px; }
+#matches div { display:flex; align-items:center; gap:8px; }
+#matches input { width:18px; height:18px; flex:none; accent-color:var(--accent); }
+.order { width:16px; color:var(--accent); font-weight:600; text-align:center; }
+#mix { flex-wrap:wrap; margin:18px 0 40px; }
+#mix p { flex-basis:100%; margin:0; }
+#matches button { flex:1; min-width:0; display:flex; justify-content:space-between; gap:16px; text-align:left; }
+#matches button span:last-child, .dim { color:var(--dim); white-space:nowrap; }
+#status { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); width:min(520px, 92vw); background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-wrap:anywhere; }
+#status.error { border-color:var(--skip); }
+#status progress { width:100%; margin-top:8px; accent-color:var(--accent); }
+#status button { margin-top:10px; }
+#review { display:grid; grid-template-columns:minmax(0,1fr) 270px; height:100vh; }
+.stage { display:flex; flex-direction:column; min-width:0; padding:14px 18px; gap:12px; }
+header { display:flex; align-items:center; gap:14px; }
+header h2 { font-size:17px; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#who { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#who button, #who input { padding:5px 11px; }
+#who input { background:var(--panel); border:1px solid var(--line); border-radius:7px; width:150px; }
+#who button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+#screen { position:relative; flex:1; min-height:0; display:flex; }
+#mark { position:absolute; border:2px solid #ffd54a; border-radius:4px; pointer-events:none; }
+#aim { position:absolute; inset:0; cursor:crosshair; outline:2px solid var(--accent); outline-offset:-2px; border-radius:8px; }
+.out { opacity:.3; }
+#bar { display:flex; gap:2px; height:14px; flex:none; }
+#bar i { flex:1; border-radius:2px; background:var(--line); cursor:pointer; }
+#bar i:hover { filter:brightness(1.3); }
+#bar i.keep { background:var(--keep); } #bar i.auto { background:repeating-linear-gradient(135deg, var(--keep) 0 3px, #2c6b50 3px 6px); } #bar i.skip { background:#66788b; }
+#bar i.now { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--accent); z-index:1; }
+video { flex:1; min-height:0; width:100%; background:#000; border-radius:8px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#keep { border-color:var(--keep); color:var(--keep); } #skip { border-color:var(--skip); color:var(--skip); }
+#tags button { padding:6px 11px; }
+#tags button[aria-pressed=true] { border-color:var(--keep); color:var(--keep); }
+.gap { flex:1; }
+.trim { display:flex; gap:6px; align-items:center; white-space:nowrap; }
+.trim button { padding:8px 10px; }
+aside { border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+#summary { padding:14px; border-bottom:1px solid var(--line); display:grid; gap:10px; }
+#list { overflow:auto; margin:0; padding:6px; list-style:none; flex:1; }
+#list button { width:100%; display:flex; justify-content:space-between; border-color:transparent; background:none; font-variant-numeric:tabular-nums; }
+#list button[aria-current=true] { background:var(--panel); border-color:var(--accent); }
+.keep { color:var(--keep); } .skip { color:var(--dim); text-decoration:line-through; }
+#teach-link { margin-top:18px; width:100%; display:flex; justify-content:space-between; gap:16px; text-align:left; }
+#teach { display:grid; grid-template-columns:minmax(0,1fr) 300px; height:100vh; }
+#view { position:relative; flex:1; min-height:0; overflow:hidden; background:#000; border-radius:8px; }
+#view video { position:absolute; inset:0; width:100%; height:100%; border-radius:0; transform-origin:0 0; }
+#target { position:absolute; border:3px solid #ffd54a; border-radius:4px; pointer-events:none; }
+#target.away { opacity:.35; border-style:dashed; }
+#ask { font-size:17px; margin:0; color:var(--text); }
+#wide[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+#yes { border-color:var(--keep); color:var(--keep); }
+#progress { padding:14px; display:grid; gap:12px; align-content:start; overflow:auto; }
+#progress p { margin:0; font-size:14px; }
+#progress table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+#progress th { color:var(--dim); font-weight:400; font-size:13px; }
+#progress th, #progress td { text-align:right; padding:5px 0; border-bottom:1px solid var(--line); }
+#progress th:first-child, #progress td:first-child { text-align:left; }
+@media (max-width:760px) { #review, #teach { grid-template-columns:1fr; height:auto; } #view { min-height:56vw; } aside { border:0; } #list { max-height:50vh; } }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>Volleyball highlights</h1>
+  <p>Paste a match video. It gets cut into rallies, and you choose which ones make the reel.</p>
+  <form id="add">
+    <input id="source" aria-label="YouTube link or video file path" placeholder="YouTube link, or a file path like C:\Videos\game.mp4" required>
+    <button class="primary">Find rallies</button>
+  </form>
+  <div id="matches"></div>
+  <form id="mix" hidden>
+    <input id="mix-name" aria-label="Name of the combined reel" placeholder="Reel name (optional)">
+    <button id="mix-go" class="primary">Export combined reel</button>
+    <p id="mix-note"></p>
+  </form>
+  <button id="teach-link"><span>Teach it to recognise plays</span><span class="dim">Label plays by anyone on court</span></button>
+</main>
+
+<main id="teach" hidden>
+  <section class="stage">
+    <header><button id="teach-back">Back</button><h2 id="teach-title"></h2><span class="dim" id="teach-left"></span></header>
+    <div id="view"><video id="clip" muted playsinline></video><div id="target" hidden></div></div>
+    <p id="ask"></p>
+    <div class="row">
+      <button id="yes">Correct<kbd>A</kbd></button>
+      <button data-kind="none">Didn't touch it<kbd>D</kbd></button>
+      <button data-kind="unsure">Can't tell<kbd>S</kbd></button>
+      <span class="gap"></span>
+      <button id="wide" aria-pressed="false">Whole court<kbd>W</kbd></button>
+      <button id="undo">Undo<kbd>Z</kbd></button>
+    </div>
+    <div class="row" id="kinds" role="group" aria-label="What the marked player did"></div>
+  </section>
+  <aside id="progress">
+    <button id="train" class="primary">Retrain</button>
+    <p id="train-note"></p>
+    <table><thead><tr><th>Play</th><th>Labels</th><th>Found</th><th>Right when it says so</th></tr></thead><tbody id="scores"></tbody></table>
+    <p id="score-note"></p>
+  </aside>
+</main>
+
+<main id="review" hidden>
+  <section class="stage">
+    <header><button id="back">Back</button><h2 id="title"></h2></header>
+    <div id="bar" role="progressbar" aria-label="Rallies reviewed" aria-valuemin="0"></div>
+    <div id="who"></div>
+    <div id="screen"><video id="player" controls playsinline></video><div id="mark" hidden></div><div id="aim" hidden></div></div>
+    <div class="row" id="tags" role="group" aria-label="Add this rally as"><span class="dim">Add as</span></div>
+    <div class="row">
+      <button id="keep">Add<kbd>A</kbd></button>
+      <button id="skip">Skip<kbd>S</kbd></button>
+      <button id="prev">Previous<kbd>↑</kbd></button>
+      <button id="next">Next<kbd>↓</kbd></button>
+      <span class="gap"></span>
+      <span class="trim"><span class="dim">Start</span><button data-edge="start" data-by="-1" aria-label="Start one second earlier">−1s</button><button data-edge="start" data-by="1" aria-label="Start one second later">+1s</button></span>
+      <span class="trim"><span class="dim">End</span><button data-edge="end" data-by="-1" aria-label="End one second earlier">−1s</button><button data-edge="end" data-by="1" aria-label="End one second later">+1s</button></span>
+    </div>
+  </section>
+  <aside>
+    <div id="summary"><span id="counts"></span><button id="untagged" hidden></button><button id="export" class="primary">Export reel</button></div>
+    <ol id="list"></ol>
+  </aside>
+</main>
+<div id="status" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const player = $("player");
+let match = null, at = 0, tagging = false, who = null, only = true, track = [], bets = null, best = false, aiming = null, mix = [], saving = Promise.resolve();
+
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+async function api(path, method = "GET", body) {
+  const r = await fetch("/api/" + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong");
+  return data;
+}
+
+function show(text, { progress, error } = {}) {
+  const box = $("status");
+  box.hidden = false;
+  box.className = error ? "error" : "";
+  box.replaceChildren(text);
+  if (progress !== undefined) {
+    const bar = document.createElement("progress");
+    if (progress > 0) bar.value = progress;
+    box.append(bar);
+  } else {
+    const close = document.createElement("button");
+    close.textContent = "Close";
+    close.onclick = () => box.hidden = true;
+    box.append(document.createElement("br"), close);
+  }
+}
+const fail = e => show(e.message, { error: true });
+
+async function follow() {
+  for (;;) {
+    const j = await api("job");
+    if (j.state === "error") throw new Error(j.error);
+    if (j.state !== "running") return j;
+    show(j.step + (j.progress ? ` (${Math.round(j.progress * 100)}%)` : ""), { progress: j.progress });
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+
+async function home() {
+  player.pause();
+  match = null;
+  $("review").hidden = true;
+  $("home").hidden = false;
+  await saving;
+  const all = await api("matches");
+  $("matches").replaceChildren(...all.map(m => {
+    const row = document.createElement("div"), tick = document.createElement("input"), order = document.createElement("span");
+    const b = document.createElement("button"), t = document.createElement("span"), n = document.createElement("span");
+    tick.type = "checkbox";
+    tick.disabled = !m.kept;
+    tick.title = m.kept ? "Include in a combined reel" : "Add some rallies from this match first";
+    tick.setAttribute("aria-label", `Include ${m.title} in a combined reel`);
+    tick.onchange = () => { mix = tick.checked ? [...mix, m] : mix.filter(x => x.id !== m.id); drawMix(); };
+    order.className = "order";
+    order.dataset.match = m.id;
+    t.textContent = m.title;
+    n.textContent = `${m.kept} added, ${m.reviewed} of ${m.clips} reviewed`;
+    b.append(t, n);
+    b.onclick = () => open(m.id).catch(fail);
+    row.append(tick, order, b);
+    return row;
+  }));
+  mix = [];
+  drawMix();
+  $("teach").hidden = true;
+  $("teach-link").hidden = !all.length || !(await api("about")).teachable;
+}
+
+function drawMix() {
+  document.querySelectorAll(".order").forEach(o => {
+    const i = mix.findIndex(m => m.id === o.dataset.match);
+    o.textContent = i < 0 ? "" : i + 1;
+  });
+  $("mix").hidden = !mix.length;
+  const sum = key => mix.reduce((n, m) => n + m[key], 0);
+  $("mix-note").textContent = mix.length === 1 ? "Tick another match to combine them. They play in the order you tick them."
+    : `${sum("kept")} rallies from ${mix.length} matches (${clock(sum("seconds"))}), in the order ticked`;
+  $("mix-go").disabled = mix.length < 2;
+}
+
+async function reel(ids, name) {
+  try {
+    await saving;
+    player.pause();
+    await api("reel", "POST", { matches: ids, name });
+    show("Your reel is ready: " + (await follow()).output);
+  } catch (err) { fail(err); }
+}
+
+async function open(id) {
+  match = await api("matches/" + id);
+  $("home").hidden = true;
+  $("review").hidden = false;
+  $("title").textContent = match.title;
+  player.src = `/api/matches/${id}/video`;
+  if (!match.clips.length) show("No rallies were found in this video.", { error: true });
+  who = null; track = []; bets = null; best = false; tagging = false; aim(null);
+  go(Math.max(0, match.clips.findIndex(c => !c.pick)));
+}
+
+const TAGS = ["kill", "ace", "block", "dig", "rally"];
+const title = tag => tag[0].toUpperCase() + tag.slice(1);
+const untagged = c => c.pick === "keep" && !c.auto && !c.tag;
+const plays = c => who ? who.touches.filter(t => t >= c.start && t <= c.end).length : 0;
+const likely = i => bets?.ready && bets.bets[i].attack >= .5;
+const involved = i => plays(match.clips[i]) > 0 || likely(i) || !!(bets?.ready && bets.bets[i].chosen);
+const shown = i => tagging ? untagged(match.clips[i]) : !who || !only || involved(i);
+
+// The order rallies are listed and visited in. The match itself, and so the reel, stays in time order.
+function order() {
+  const all = match.clips.map((_, i) => i);
+  if (!best || !bets?.ready) return all;
+  const worth = all.map(i => bets.bets[i].attack + (bets.bets[i].chosen ? .5 : 0));
+  return all.sort((a, b) => worth[b] - worth[a] || a - b);
+}
+const judged = c => c.pick && !c.auto;
+const nextBest = () => { const all = order(), open = i => shown(i) && !judged(match.clips[i]); return all.slice(all.indexOf(at) + 1).find(open) ?? all.find(open); };
+const firstBest = () => order().find(i => shown(i) && !judged(match.clips[i]));
+
+function button(text, action, pressed) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.onclick = action;
+  if (pressed !== undefined) b.setAttribute("aria-pressed", pressed);
+  return b;
+}
+
+function drawWho() {
+  const row = $("who"), note = document.createElement("span");
+  note.className = "dim";
+  if (aiming) {
+    note.textContent = aiming.id ? `Click ${aiming.name} in the video` : "Name them, then click them in the video";
+    if (aiming.id) return row.replaceChildren(note, button("Cancel", () => aim(null)));
+    const name = document.createElement("input");
+    name.placeholder = "Name (optional)";
+    name.setAttribute("aria-label", "Player name");
+    name.oninput = () => aiming.name = name.value;
+    row.replaceChildren(name, note, button("Cancel", () => aim(null)));
+    return name.focus();
+  }
+  row.replaceChildren(button("Everyone", () => choose(null), !who),
+    ...match.players.map(p => button(p.name, () => choose(p), who?.id === p.id)),
+    button("+ Follow a player", () => aim({ id: null, name: "" })));
+  const autos = match.clips.filter(c => c.auto).length;
+  if (autos) row.append(button(`Undo ${autos} auto-selected`, () => { clearAuto(); save(); draw(); }));
+  if (!who) return row.append(button("Auto-select points we won", autoSelect));
+  const n = match.clips.filter((_, i) => involved(i)).length;
+  note.textContent = `On the ball in ${n} of ${match.clips.length} rallies`;
+  row.append(note, button(only ? "Show all rallies" : "Only their rallies", () => { only = !only; draw(); }),
+    button("Auto-select highlights", autoSelect), ...(bets?.able ? [button("Best bets first", bestFirst, best)] : []),
+    button("Wrong person?", () => aim(who)), button("Remove", () => forget(who)));
+}
+
+// List the likeliest attacks first. The first time for a player, their jumps have to be watched.
+async function bestFirst() {
+  if (best) { best = false; return draw(); }
+  const m = match, p = who;
+  try {
+    if (!bets.ready) {
+      player.pause();
+      await saving;
+      await api(`matches/${m.id}/players/${p.id}/bets`, "POST");
+      await follow();
+      $("status").hidden = true;
+      const b = await api(`matches/${m.id}/players/${p.id}/bets`);
+      if (match !== m || who !== p) return;
+      bets = b;
+    }
+    best = bets.ready;
+    go(firstBest() ?? at);
+  } catch (e) { fail(e); }
+}
+
+const clearAuto = () => match.clips.forEach(c => { if (c.auto) { c.auto = false; c.pick = ""; } });
+
+// Keep the likely highlights, leaving every rally the viewer has already judged alone.
+async function autoSelect() {
+  const m = match, p = who;
+  show(p ? `Finding ${p.name}'s highlights` : "Finding the points your team won", { progress: 0 });
+  try {
+    await saving;
+    const { clips } = await api(`matches/${m.id}/suggest` + (p ? `?player=${p.id}` : ""));
+    if (match !== m) return $("status").hidden = true;
+    clearAuto();
+    const fresh = clips.filter(i => !m.clips[i].pick);
+    fresh.forEach(i => { m.clips[i].pick = "keep"; m.clips[i].auto = true; });
+    save();
+    if (fresh.length) go(order().find(i => fresh.includes(i))); else draw();
+    show(fresh.length ? `Selected ${fresh.length} rallies ${p ? `where ${p.name} was on the ball and their team seems to have won the point, or where they made a low dig` : "where the team nearest the camera seems to have won the point"}. It is a shortlist: press S on any you don't want.`
+      : `Nothing new to select. Rallies you already judged were left alone.`);
+  } catch (e) { fail(e); }
+}
+
+function aim(target) {
+  aiming = target;
+  $("aim").hidden = !target;
+  if (target) player.pause();
+  drawWho();
+}
+
+async function choose(p) {
+  try {
+    const m = match, path = `matches/${m.id}/players/${p?.id}/`;
+    const [t, b] = p ? await Promise.all([api(path + "track"), api(path + "bets")]) : [[], null];
+    if (match !== m) return;
+    track = t; bets = b; who = p; best = !!b?.ready;
+    if (best) return go(firstBest() ?? at);
+    draw();
+    if (!shown(at)) move(1) || move(-1);
+  } catch (e) { fail(e); }
+}
+
+async function forget(p) {
+  try {
+    await api(`matches/${match.id}/players/${p.id}`, "DELETE");
+    match.players = match.players.filter(q => q !== p);
+    await choose(null);
+  } catch (e) { fail(e); }
+}
+
+// The server analyses every video fitted inside a 1280x720 frame; these place that frame on screen.
+function layout() {
+  const w = player.videoWidth, h = player.videoHeight, a = Math.min(1280 / w, 720 / h);
+  const s = Math.min(player.clientWidth / w, player.clientHeight / h) / a;
+  return { s, x: player.offsetLeft + player.clientWidth / 2 - 640 * s, y: player.offsetTop + player.clientHeight / 2 - 360 * s };
+}
+
+$("aim").onclick = async e => {
+  const target = aiming, id = match.id, r = $("aim").getBoundingClientRect(), l = layout();
+  const body = { t: player.currentTime, x: (e.clientX - r.left - l.x) / l.s, y: (e.clientY - r.top - l.y) / l.s, name: target.name, player: target.id };
+  $("aim").hidden = true;
+  show("Finding this player through the match", { progress: 0 });
+  try {
+    const p = await api(`matches/${id}/players`, "POST", body);
+    $("status").hidden = true;
+    if (match?.id !== id) return;
+    match.players = target.id ? match.players.map(q => q.id === p.id ? p : q) : [...match.players, p];
+    aiming = null;
+    await choose(p);
+  } catch (err) { fail(err); if (match?.id === id) aim(target); }
+};
+
+// Box around the followed player, so a mix-up is easy to spot.
+(function follow_box() {
+  requestAnimationFrame(follow_box);
+  const box = $("mark"), t = player.currentTime;
+  let lo = 0, hi = track.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; track[m][0] < t ? lo = m + 1 : hi = m; }
+  const near = [track[lo - 1], track[lo]].filter(p => p && Math.abs(p[0] - t) < .25).sort((a, b) => Math.abs(a[0] - t) - Math.abs(b[0] - t))[0];
+  box.hidden = !near || !match || !!aiming;
+  if (box.hidden) return;
+  const l = layout();
+  box.style.left = l.x + near[1] * l.s + "px"; box.style.top = l.y + near[2] * l.s + "px";
+  box.style.width = (near[3] - near[1]) * l.s + "px"; box.style.height = (near[4] - near[2]) * l.s + "px";
+})();
+
+function draw() {
+  if (!aiming) drawWho();
+  const ranked = order();
+  $("list").replaceChildren(...ranked.map(i => {
+    const c = match.clips[i], li = document.createElement("li"), b = document.createElement("button"), t = document.createElement("span"), d = document.createElement("span");
+    li.hidden = !shown(i);
+    t.textContent = clock(c.start) + (plays(c) ? "  ●" : "") + (c.pick === "keep" ? (c.auto ? "  ✓ auto" : c.tag ? "  ✓ " + c.tag : "  ✓") : "");
+    t.className = c.pick;
+    d.textContent = (likely(i) ? "likely attack · " : "") + Math.round(c.end - c.start) + "s";
+    d.className = "dim";
+    b.append(t, d);
+    b.setAttribute("aria-current", i === at);
+    b.onclick = () => go(i);
+    li.append(b);
+    return li;
+  }));
+  // Scroll only the list: scrollIntoView would also move the page on narrow windows.
+  const list = $("list").getBoundingClientRect(), row = $("list").children[ranked.indexOf(at)]?.getBoundingClientRect();
+  if (row) $("list").scrollTop += Math.min(0, row.top - list.top - 6) + Math.max(0, row.bottom - list.bottom + 6);
+  const kept = match.clips.filter(c => c.pick === "keep");
+  $("counts").textContent = `${kept.length} added (${clock(kept.reduce((n, c) => n + c.end - c.start, 0))}), ${match.clips.filter(c => !c.pick).length} left to review`;
+  $("export").disabled = !kept.length;
+  const bare = match.clips.filter(untagged).length;
+  $("untagged").hidden = !bare && !tagging;
+  $("untagged").textContent = tagging ? "Back to all clips" : `Tag ${bare} added clip${bare === 1 ? "" : "s"}`;
+  document.querySelectorAll("#tags button").forEach(b => b.setAttribute("aria-pressed", match.clips[at]?.tag === b.dataset.tag));
+  const total = match.clips.length, done = match.clips.filter(c => c.pick).length;
+  $("bar").setAttribute("aria-valuemax", total);
+  $("bar").setAttribute("aria-valuenow", done);
+  $("bar").setAttribute("aria-valuetext", `${done} of ${total} reviewed`);
+  $("bar").replaceChildren(...match.clips.map((c, i) => {
+    const part = document.createElement("i");
+    part.className = c.pick + (c.auto ? " auto" : "") + (i === at ? " now" : "") + (shown(i) ? "" : " out");
+    part.title = `Rally ${i + 1}, ${clock(c.start)}`;
+    part.onclick = () => go(i);
+    return part;
+  }));
+}
+
+function go(i) {
+  if (!match.clips.length) return draw();
+  at = Math.min(Math.max(i, 0), match.clips.length - 1);
+  draw();
+  play(match.clips[at].start);
+}
+
+// Go to the nearest rally in that direction that is on show.
+function move(by) {
+  const all = order();
+  let i = all.indexOf(at) + by;
+  while (i >= 0 && i < all.length && !shown(all[i])) i += by;
+  if (i < 0 || i >= all.length) return false;
+  go(all[i]);
+  return true;
+}
+
+function play(t) {
+  player.currentTime = t;
+  player.play().catch(() => {});
+}
+
+function save() {
+  const id = match.id, body = { clips: structuredClone(match.clips) };
+  saving = saving.then(() => api(`matches/${id}/clips`, "PUT", body)).catch(fail);
+}
+
+function pick(value) {
+  if (!match.clips.length) return;
+  match.clips[at].pick = value;
+  match.clips[at].auto = false;
+  if (value === "skip") match.clips[at].tag = "";
+  save();
+  onward();
+}
+
+function onward() {
+  if (best && !tagging) {  // Rallies already judged are scattered through this order, so pass over them.
+    const next = nextBest();
+    if (next !== undefined) return go(next);
+    player.pause();
+    return draw();
+  }
+  if (move(1) || (tagging && move(-1))) return;
+  tagging = false;
+  player.pause();
+  draw();
+}
+
+// Keep the rally and say why. Pressing its current tag again takes the tag off.
+function keepAs(tag) {
+  const c = match.clips[at];
+  if (!c) return;
+  if (c.tag === tag) { c.tag = ""; save(); return draw(); }
+  c.tag = tag;
+  pick("keep");
+}
+
+function tagKept() {
+  tagging = !tagging;
+  if (tagging && !shown(at)) move(1) || move(-1); else draw();
+}
+
+function trim(edge, by) {
+  const c = match.clips[at];
+  if (!c) return;
+  const t = Math.min(Math.max(c[edge] + by, 0), match.duration);
+  if (edge === "start" ? t > c.end - 1 : t < c.start + 1) return;
+  c[edge] = t;
+  save();
+  draw();
+  play(edge === "start" ? c.start : Math.max(c.start, c.end - 2));
+}
+
+// Loop the current rally, unless the viewer has scrubbed well outside it.
+player.ontimeupdate = () => {
+  const c = match?.clips[at];
+  if (c && !player.paused && player.currentTime >= c.end && player.currentTime < c.end + 1) player.currentTime = c.start;
+};
+
+$("add").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await api("analyze", "POST", { source: $("source").value });
+    const j = await follow();
+    $("status").hidden = true;
+    $("source").value = "";
+    await open(j.match);
+  } catch (err) { fail(err); }
+};
+$("export").onclick = () => reel([match.id], "");
+$("mix").onsubmit = e => { e.preventDefault(); reel(mix.map(m => m.id), $("mix-name").value.trim()); };
+$("back").onclick = () => home().catch(fail);
+TAGS.forEach((tag, i) => {
+  const b = document.createElement("button"), key = document.createElement("kbd");
+  key.textContent = i + 1;
+  b.append(title(tag), key);
+  b.dataset.tag = tag;
+  b.onclick = () => keepAs(tag);
+  $("tags").append(b);
+});
+$("untagged").onclick = tagKept;
+$("keep").onclick = () => pick("keep");
+$("skip").onclick = () => pick("skip");
+$("prev").onclick = () => move(-1);
+$("next").onclick = () => move(1);
+document.querySelectorAll("[data-edge]").forEach(b => b.onclick = () => trim(b.dataset.edge, +b.dataset.by));
+
+// Teaching: show one player at one moment, ask what they did.
+const KINDS = { attack: "Attack", serve: "Serve", block: "Block", dig: "Dig or pass", set: "Set", none: "Didn't touch it" };
+const GUESS = { attack: "attacked the ball", serve: "served", block: "blocked", dig: "dug or passed the ball", set: "set the ball", none: "didn't touch the ball" };
+const clip = $("clip");
+let lesson = null, turn = 0, done = [], wide = false, moment = null;
+
+async function teach() {
+  const l = await api("plays");
+  lesson = l; turn = 0; done = []; moment = null;
+  $("home").hidden = true;
+  $("teach").hidden = false;
+  drawLesson();
+}
+
+function leaveTeach() {
+  clip.pause();
+  lesson = moment = null;
+  $("teach").hidden = true;
+  home().catch(fail);
+}
+
+function drawLesson() {
+  const s = lesson.score, new_ = lesson.fresh, q = lesson.queue[turn];
+  $("train").textContent = new_ ? `Retrain on ${new_} new label${new_ === 1 ? "" : "s"}` : "Retrain";
+  $("train").disabled = !new_ && !lesson.missing.length;
+  $("train-note").textContent = lesson.missing.length ? `Not prepared yet: ${lesson.missing.join(", ")}. Retraining prepares new matches first, which takes a few minutes each.`
+    : `You have labelled ${lesson.yours}. Retrain whenever you like; it takes under a minute.`;
+  $("scores").replaceChildren(...Object.keys(KINDS).map(k => {
+    const row = document.createElement("tr"), r = s?.kinds[k];
+    [KINDS[k], lesson.counts[k], r?.total ? `${r.found} of ${r.total}` : "–", r?.said ? `${r.found} of ${r.said}` : "–"].forEach(v => { const d = document.createElement("td"); d.textContent = v; row.append(d); });
+    return row;
+  }));
+  const was = lesson.before;
+  $("score-note").textContent = s ? `On the same ${s.plays} test plays each time, it names the play correctly ${Math.round(s.right * 100)}% of the time` + (was ? ` (${Math.round(was.right * 100)}% before the last retraining).` : ".") + " It is always tested on matches it had not learned from. The table covers every label." : "Not trained yet.";
+  $("undo").disabled = !done.length;
+  document.querySelectorAll("#kinds button, [data-kind], #yes").forEach(b => b.disabled = !q);
+  $("teach-title").textContent = q ? q.title : "Nothing left to label";
+  $("teach-left").textContent = q ? `${turn + 1} of ${lesson.queue.length} in this round` : "";
+  if (!q) { moment = null; clip.pause(); $("ask").textContent = "Retrain to get a new round."; return; }
+  $("ask").textContent = `It thinks the marked player ${GUESS[q.guess]} (${Math.round(q.sure * 100)}% sure). What did they do in this loop?`;
+  if (moment !== q) {
+    moment = q;
+    const src = `/api/matches/${q.match}/video`;
+    if (!clip.src.endsWith(src)) clip.src = src;
+    clip.currentTime = Math.max(0, q.t - 1);
+    clip.playbackRate = clip.defaultPlaybackRate = .5;
+    clip.play().catch(() => {});
+  }
+}
+
+async function answer(kind) {
+  const q = moment;
+  if (!q) return;
+  moment = null;   // ignore a second key press until the next moment is up
+  try {
+    await api("plays", "PUT", { id: q.id, kind });
+    done.push({ q, kind });
+    if (kind !== "unsure") { lesson.yours++; lesson.counts[kind]++; lesson.fresh++; }
+    turn++;
+    if (turn >= lesson.queue.length) { const l = await api("plays"); if (!lesson) return; lesson = l; turn = 0; done = []; }
+  } catch (e) { fail(e); }
+  if (lesson) drawLesson();
+}
+
+async function undo() {
+  const last = done.pop();
+  if (!last) return;
+  try {
+    await api("plays", "PUT", { id: last.q.id, kind: "" });
+    if (last.kind !== "unsure") { lesson.yours--; lesson.counts[last.kind]--; lesson.fresh--; }
+    turn--;
+  } catch (e) { done.push(last); fail(e); }
+  drawLesson();
+}
+
+async function train() {
+  clip.pause();
+  try {
+    await api("plays/train", "POST");
+    await follow();
+    $("status").hidden = true;
+    if (lesson) await teach();
+  } catch (e) { fail(e); }
+}
+
+// Zoom in on the marked player and keep looping the second either side of the moment.
+(function follow_moment() {
+  requestAnimationFrame(follow_moment);
+  $("target").hidden = !moment || !clip.videoWidth;
+  if ($("target").hidden) return;
+  const { t, box } = moment, W = $("view").clientWidth, H = $("view").clientHeight;
+  if (!clip.seeking && (clip.currentTime > t + 1 || clip.currentTime < t - 1.3 || clip.ended)) { clip.currentTime = Math.max(0, t - 1); clip.play().catch(() => {}); }
+  const s = Math.min(W / clip.videoWidth, H / clip.videoHeight) / Math.min(1280 / clip.videoWidth, 720 / clip.videoHeight);
+  const x = v => W / 2 + (v - 640) * s, y = v => H / 2 + (v - 360) * s, tall = (box[3] - box[1]) * s;
+  const z = wide ? 1 : Math.max(1, Math.min(6, H / (2.2 * tall)));
+  const hold = (v, size) => Math.min(0, Math.max(size - size * z, v));
+  const left = hold(W / 2 - z * x((box[0] + box[2]) / 2), W), top = hold(H / 2 - z * (y((box[1] + box[3]) / 2) - .25 * tall), H);
+  clip.style.transform = `translate(${left}px, ${top}px) scale(${z})`;
+  const m = $("target");
+  m.className = Math.abs(clip.currentTime - t) > .2 ? "away" : "";
+  m.style.left = left + z * x(box[0]) + "px"; m.style.top = top + z * y(box[1]) + "px";
+  m.style.width = z * (box[2] - box[0]) * s + "px"; m.style.height = z * tall + "px";
+})();
+
+Object.keys(KINDS).filter(k => k !== "none").forEach((k, i) => {
+  const b = document.createElement("button"), key = document.createElement("kbd");
+  key.textContent = i + 1;
+  b.append(KINDS[k], key);
+  b.dataset.kind = k;
+  $("kinds").append(b);
+});
+document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => answer(b.dataset.kind));
+$("yes").onclick = () => moment && answer(moment.guess);
+$("undo").onclick = undo;
+$("wide").onclick = () => { wide = !wide; $("wide").setAttribute("aria-pressed", wide); };
+$("train").onclick = train;
+$("teach-link").onclick = () => teach().catch(fail);
+$("teach-back").onclick = leaveTeach;
+document.addEventListener("keydown", e => {
+  if (!lesson || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const kinds = ["attack", "serve", "block", "dig", "set"], n = kinds[+e.key - 1];
+  const act = n ? () => answer(n) : { a: () => $("yes").click(), d: () => answer("none"), s: () => answer("unsure"), z: undo, w: () => $("wide").click(),
+    " ": () => clip.paused ? clip.play() : clip.pause() }[e.key.toLowerCase()];
+  if (!act || (e.key === " " && e.target.tagName === "BUTTON")) return;
+  e.preventDefault();
+  act();
+}, true);
+
+document.addEventListener("keydown", e => {
+  if (!match || (aiming && e.key !== "Escape") || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "INPUT") return;
+  const act = TAGS[+e.key - 1] ? () => keepAs(TAGS[+e.key - 1]) : { a: () => pick("keep"), s: () => pick("skip"), arrowup: () => move(-1), arrowdown: () => move(1), escape: () => aiming && aim(null),
+    " ": () => player.paused ? player.play() : player.pause() }[e.key.toLowerCase()];
+  if (!act || (e.key === " " && e.target.tagName === "BUTTON")) return;
+  e.preventDefault();
+  act();
+}, true);
+
+home().then(async () => {
+  if ((await api("job")).state === "running") { const j = await follow(); $("status").hidden = true; if (j.match && !j.output) await open(j.match); }
+}).catch(fail);
+</script>
+</body>
+</html>
