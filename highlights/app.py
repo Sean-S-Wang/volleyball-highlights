@@ -175,10 +175,14 @@ def analyze(body: Source):
         progress = step("Finding the ball and players")
         total = info["duration"] * features.FPS
         cache = video.VIDEOS / f"{mid}.features.npz"
-        data = features.extract(path, lambda n: progress(n / total), cache, info["audio"])
+        looks = None if cache.exists() or people_file(mid).exists() else players.Looks()
+        data = features.extract(path, lambda n: progress(n / total), cache, info["audio"], looks and looks.see)
+        if looks:
+            looks.save(people_file(mid))
         found = rallies.find_clips(data["boxes"], data["change"], info["duration"])
-        progress = step("Learning what each player looks like")
-        players.describe(path, data["boxes"], people_file(mid), lambda n: progress(n / total))
+        if not people_file(mid).exists():
+            progress = step("Learning what each player looks like")
+            players.describe(path, data["boxes"], people_file(mid), lambda n: progress(n / total))
         step("Preparing the video for review")
         preview = video.browser_copy(mid, path, info)
         save(dict(id=mid, title=title, path=str(path), preview=str(preview), duration=info["duration"],

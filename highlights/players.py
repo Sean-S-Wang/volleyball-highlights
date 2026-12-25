@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from .features import FPS, HEIGHT, PERSON, WIDTH, read_frames
+from .features import FPS, HEIGHT, PERSON, WIDTH, ahead, read_frames
 from .rallies import moving_balls
 
 STRIDE = 2         # look at people in every second analysed frame
@@ -25,61 +25,75 @@ def _colours(frame, box):
     return out
 
 
+class Looks:
+    """Collects what everybody looks like, one frame at a time."""
+
+    def __init__(self):
+        import torch
+        from torchvision.models import ResNet18_Weights, resnet18
+        self.torch = torch
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        net = resnet18(weights=ResNet18_Weights.DEFAULT)
+        net.fc = torch.nn.Identity()
+        self.net = net.eval().to(self.device)
+        self.mean = torch.tensor([.485, .456, .406], device=self.device).view(1, 3, 1, 1)
+        self.std = torch.tensor([.229, .224, .225], device=self.device).view(1, 3, 1, 1)
+        self.people, self.colours, self.deep, self.crops = [], [], [], []
+
+    def _flush(self):
+        if self.crops:
+            x = np.stack(self.crops)[..., ::-1].copy()
+            x = self.torch.from_numpy(x).to(self.device).permute(0, 3, 1, 2).float() / 255
+            with self.torch.inference_mode():
+                self.deep.append(self.net((x - self.mean) / self.std).cpu().numpy())
+            self.crops.clear()
+
+    def see(self, i, frame, rows):
+        """Look at the people in frame i, given its rows from features.detect."""
+        if i % STRIDE:
+            return
+        for box in rows[(rows[:, 1] == PERSON) & (rows[:, 2] >= .4) & (rows[:, 6] - rows[:, 4] >= MIN_HEIGHT), 3:7]:
+            c = _colours(frame, box)
+            if c is None:
+                continue
+            x1, y1, x2, y2 = box.astype(int)
+            self.crops.append(cv2.resize(frame[max(0, y1):y2, max(0, x1):x2], (96, 192)))
+            self.people.append((i, *box))
+            self.colours.append(c)
+        if len(self.crops) >= 256:
+            self._flush()
+
+    def save(self, cache):
+        """People seen in the match (frame, box) and what each one looks like."""
+        self._flush()
+        if not self.people:
+            return np.zeros((0, 5), np.float32), np.zeros((0, 1), np.float32)
+        colours, deep = np.array(self.colours, np.float32), np.concatenate(self.deep)
+        deep -= deep.mean(0)
+        _, vectors = np.linalg.eigh(deep.T @ deep)
+        deep = deep @ vectors[:, -48:]
+        # Each half is scaled to the same overall spread, so neither drowns out the other.
+        half = [(a - a.mean(0)) / np.sqrt(a.var(0).sum() + 1e-6) for a in (colours, deep)]
+        people, looks = np.array(self.people, np.float32), np.hstack(half).astype(np.float32)
+        part = cache.with_suffix(".part.npz")
+        np.savez(part, people=people, looks=looks)
+        part.replace(cache)
+        return people, looks
+
+
 def describe(path, boxes, cache, progress=None):
-    """People seen in the match (frame, box) and what each one looks like. Cached."""
+    """The people in a match whose boxes are already known. Cached."""
     if cache.exists():
         with np.load(cache) as z:
             return z["people"], z["looks"]
-    import torch
-    from torchvision.models import ResNet18_Weights, resnet18
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    net = resnet18(weights=ResNet18_Weights.DEFAULT)
-    net.fc = torch.nn.Identity()
-    net = net.eval().to(device)
-    mean = torch.tensor([.485, .456, .406], device=device).view(1, 3, 1, 1)
-    std = torch.tensor([.229, .224, .225], device=device).view(1, 3, 1, 1)
-
-    p = boxes[(boxes[:, 1] == PERSON) & (boxes[:, 2] >= .4) & (boxes[:, 6] - boxes[:, 4] >= MIN_HEIGHT)]
-    by_frame = {}
-    for row in p:
-        by_frame.setdefault(int(row[0]), []).append(row[3:7])
-    people, colours, deep, crops = [], [], [], []
-
-    def flush():
-        if crops:
-            x = torch.from_numpy(np.stack(crops)[..., ::-1].copy()).to(device).permute(0, 3, 1, 2).float() / 255
-            with torch.inference_mode():
-                deep.append(net((x - mean) / std).cpu().numpy())
-            crops.clear()
-
-    for i, frame in enumerate(read_frames(path)):
-        if i % STRIDE == 0:
-            for box in by_frame.get(i, []):
-                c = _colours(frame, box)
-                if c is None:
-                    continue
-                x1, y1, x2, y2 = box.astype(int)
-                crops.append(cv2.resize(frame[max(0, y1):y2, max(0, x1):x2], (96, 192)))
-                people.append((i, *box))
-                colours.append(c)
-            if len(crops) >= 256:
-                flush()
+    seen = Looks()
+    edges = np.searchsorted(boxes[:, 0], np.arange(boxes[-1, 0] + 2)) if len(boxes) else [0]
+    for i, frame in enumerate(ahead(read_frames(path))):
+        if i + 1 < len(edges):
+            seen.see(i, frame, boxes[edges[i]:edges[i + 1]])
         if progress and i % 50 == 0:
             progress(i)
-    flush()
-    if not people:
-        return np.zeros((0, 5), np.float32), np.zeros((0, 1), np.float32)
-    colours, deep = np.array(colours, np.float32), np.concatenate(deep)
-    deep -= deep.mean(0)
-    _, vectors = np.linalg.eigh(deep.T @ deep)
-    deep = deep @ vectors[:, -48:]
-    # Each half is scaled to the same overall spread, so neither drowns out the other.
-    half = [(a - a.mean(0)) / np.sqrt(a.var(0).sum() + 1e-6) for a in (colours, deep)]
-    people, looks = np.array(people, np.float32), np.hstack(half).astype(np.float32)
-    part = cache.with_suffix(".part.npz")
-    np.savez(part, people=people, looks=looks)
-    part.replace(cache)
-    return people, looks
+    return seen.save(cache)
 
 
 def person_at(people, t, x, y):
