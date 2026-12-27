@@ -3,12 +3,12 @@
 A pretrained video model turns a short close-up of a player into numbers, and a small classifier
 learns volleyball from the moments people have labelled. Only the small part is retrained.
 """
-import json
 
 import cv2
 import numpy as np
 
 from .features import BALL, FPS, HEIGHT, PERSON, WIDTH, graphics
+from .files import read
 from .players import _without_shoes
 from .rallies import moving_balls
 
@@ -257,4 +257,4 @@ def queue(chances, limit=40):
 
 
 def read_labels(file):
-    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+    return read(file) if file.exists() else {}

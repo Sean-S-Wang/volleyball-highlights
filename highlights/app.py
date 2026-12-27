@@ -7,7 +7,6 @@ import os
 import re
 import sys
 import threading
-import time
 import webbrowser
 from pathlib import Path
 from typing import Literal
@@ -19,7 +18,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import features, players, plays, rallies, video
+from . import features, files, players, plays, rallies, video
 
 # yt-dlp looks for its JavaScript runtime on PATH; ours is installed next to python.exe.
 os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
@@ -69,6 +68,10 @@ class Mark(BaseModel):
     player: int | None = None  # an existing player, when correcting who is followed
 
 
+class Name(BaseModel):
+    name: str
+
+
 class Play(BaseModel):
     id: str
     kind: Literal["", "none", "attack", "serve", "block", "dig", "set", "unsure"]  # "" takes a label back
@@ -96,25 +99,12 @@ def load(mid):
     f = match_file(mid)
     if not f.exists():
         raise HTTPException(404, "No such match")
-    return json.loads(f.read_text(encoding="utf-8"))
+    return files.read(f)
 
 
 def save(match):
     MATCHES.mkdir(parents=True, exist_ok=True)
-    write(match_file(match["id"]), match)
-
-
-def write(f, data):
-    tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    for attempt in range(20):
-        try:
-            tmp.replace(f)
-            return
-        except PermissionError:  # Windows refuses while a backup or virus scan has the file open.
-            if attempt == 19:
-                raise
-            time.sleep(.1)
+    files.write(match_file(match["id"]), match)
 
 
 def start(work):
@@ -156,8 +146,8 @@ def get_job():
 
 @app.get("/api/matches")
 def matches():
-    files = sorted(MATCHES.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
-    found = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    recent = sorted(MATCHES.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    found = [files.read(f) for f in recent]
     return [dict(id=m["id"], title=m["title"], clips=len(m["clips"]),
                  reviewed=sum(c["pick"] != "" for c in m["clips"]),
                  kept=sum(c["pick"] == "keep" for c in m["clips"]),
@@ -250,7 +240,7 @@ def whole_track(mid, pid):
     match_file(mid)
     if not track_file(mid, pid).exists():
         raise HTTPException(404, "No such player")
-    track = np.array(json.loads(track_file(mid, pid).read_text()), np.float64).reshape(-1, 5)
+    track = np.array(files.read(track_file(mid, pid)), np.float64).reshape(-1, 5)
     track[:, 0] = np.round(track[:, 0] * features.FPS)
     with np.load(people_file(mid)) as z:
         whole = players.bridge(z["people"].astype(np.float64), track)
@@ -314,6 +304,16 @@ def find_bets(mid: str, pid: int):
     return job
 
 
+@app.put("/api/matches/{mid}/players/{pid}")
+def rename_player(mid: str, pid: int, body: Name):
+    with edits:
+        m = load(mid)
+        who = find_player(m, pid)
+        who["name"] = body.name.strip()[:40] or who["name"]
+        save(m)
+    return who
+
+
 @app.delete("/api/matches/{mid}/players/{pid}")
 def forget_player(mid: str, pid: int):
     with edits:
@@ -365,7 +365,7 @@ def known_plays(keys, labels):
 def get_plays():
     """Labelling progress, how good the model is, and the next moments to label."""
     labels = plays.read_labels(PLAYS)
-    titles = {f.stem: json.loads(f.read_text(encoding="utf-8"))["title"] for f in MATCHES.glob("*.json")}
+    titles = {f.stem: files.read(f)["title"] for f in MATCHES.glob("*.json")}
     out = dict(counts={k: sum(v["kind"] == k for v in labels.values()) for k in plays.KINDS},
                yours=sum(v["by"] == "you" and v["kind"] != "unsure" for v in labels.values()), fresh=0,
                missing=[t for m, t in titles.items() if not plays_file(m).exists()], score=None, before=None, queue=[])
@@ -409,7 +409,7 @@ def label_play(body: Play):
             old = labels.pop(body.id, {})
             if "was" in old:
                 labels[body.id] = old["was"]
-        write(PLAYS, labels)
+        files.write(PLAYS, labels)
     return dict(ok=True)
 
 

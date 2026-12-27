@@ -51,7 +51,7 @@ A detector finds the ball ten times a second. While the ball keeps going above h
 
 **Teach it to recognise plays:** what it learns decides the order of "Best bets first". Auto-select does not use it. The home screen links to it. It loops a moment with one player marked and says what it thinks they did. Press A if that is right, 1 to 5 for attack, serve, block, dig or pass, set, D if they did not touch the ball, or S if you cannot tell. Label anyone on court, not only the player you follow. Retrain learns from the labels, which are kept in `data/plays.json`.
 
-**Auto-select highlights:** with a player chosen, this keeps the rallies where they served or touched the ball and their team won, plus any rally where they dug a ball down low, won or lost. The winner is worked out from who serves next, by how the players stand. Treat it as a shortlist to trim. With nobody chosen, it keeps every point won by the team nearest the camera. It never changes a rally you already judged, and can be undone.
+**Auto-select highlights:** with a player chosen, this keeps the rallies where they served or touched the ball and their team won, plus any rally where they dug a ball down low, won or lost. The winner is worked out from who serves next, by how the players stand. Quick tosses back for the next serve are left out, though some slip through. Treat it as a shortlist to trim. With nobody chosen, it keeps every point won by the team nearest the camera. It never changes a rally you already judged, and can be undone.
 
 ## Giving it to somebody else
 

@@ -63,6 +63,7 @@ aside { border-left:1px solid var(--line); display:flex; flex-direction:column; 
 #list { overflow:auto; margin:0; padding:6px; list-style:none; flex:1; }
 #list button { width:100%; display:flex; justify-content:space-between; border-color:transparent; background:none; font-variant-numeric:tabular-nums; }
 #list button[aria-current=true] { background:var(--panel); border-color:var(--accent); }
+#list button { align-items:center; text-align:left; } #list small { display:block; font-size:12px; font-weight:600; }
 .keep { color:var(--keep); } .skip { color:var(--dim); text-decoration:line-through; }
 #teach-link { margin-top:18px; width:100%; display:flex; justify-content:space-between; gap:16px; text-align:left; }
 #teach { display:grid; grid-template-columns:minmax(0,1fr) 300px; height:100vh; }
@@ -149,7 +150,7 @@ aside { border-left:1px solid var(--line); display:flex; flex-direction:column; 
 <script>
 const $ = id => document.getElementById(id);
 const player = $("player");
-let match = null, at = 0, tagging = false, who = null, only = true, track = [], bets = null, best = false, aiming = null, mix = [], saving = Promise.resolve();
+let match = null, at = 0, tagging = false, who = null, only = true, track = [], bets = null, best = false, aiming = null, renaming = false, mix = [], saving = Promise.resolve();
 
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
@@ -290,17 +291,27 @@ function drawWho() {
     row.replaceChildren(name, note, button("Cancel", () => aim(null)));
     return name.focus();
   }
+  if (renaming) {
+    const p = who, name = document.createElement("input"), done = () => { renaming = false; drawWho(); };
+    name.value = p.name;
+    name.maxLength = 40;
+    name.setAttribute("aria-label", "Player name");
+    const store = () => rename(p, name.value);
+    name.onkeydown = e => { if (e.key === "Enter") store(); else if (e.key === "Escape") done(); };
+    row.replaceChildren(name, button("Save name", store), button("Cancel", done));
+    return name.select();
+  }
   row.replaceChildren(button("Everyone", () => choose(null), !who),
     ...match.players.map(p => button(p.name, () => choose(p), who?.id === p.id)),
     button("+ Follow a player", () => aim({ id: null, name: "" })));
   const autos = match.clips.filter(c => c.auto).length;
-  if (autos) row.append(button(`Undo ${autos} auto-selected`, () => { clearAuto(); save(); draw(); }));
+  if (autos) row.append(button(`Undo ${autos} auto highlight${autos === 1 ? "" : "s"}`, () => { clearAuto(); save(); draw(); }));
   if (!who) return row.append(button("Auto-select points we won", autoSelect));
   const n = match.clips.filter((_, i) => involved(i)).length;
   note.textContent = `On the ball in ${n} of ${match.clips.length} rallies`;
   row.append(note, button(only ? "Show all rallies" : "Only their rallies", () => { only = !only; draw(); }),
     button("Auto-select highlights", autoSelect), ...(bets?.able ? [button("Best bets first", bestFirst, best)] : []),
-    button("Wrong person?", () => aim(who)), button("Remove", () => forget(who)));
+    button("Rename", () => { renaming = true; drawWho(); }), button("Wrong person?", () => aim(who)), button("Remove", () => forget(who)));
 }
 
 // List the likeliest attacks first. The first time for a player, their jumps have to be watched.
@@ -345,6 +356,7 @@ async function autoSelect() {
 
 function aim(target) {
   aiming = target;
+  renaming = false;
   $("aim").hidden = !target;
   if (target) player.pause();
   drawWho();
@@ -359,6 +371,16 @@ async function choose(p) {
     if (best) return go(firstBest() ?? at);
     draw();
     if (!shown(at)) move(1) || move(-1);
+  } catch (e) { fail(e); }
+}
+
+async function rename(p, name) {
+  const m = match;
+  try {
+    p.name = (await api(`matches/${m.id}/players/${p.id}`, "PUT", { name })).name;
+    if (match !== m) return;
+    renaming = false;
+    drawWho();
   } catch (e) { fail(e); }
 }
 
@@ -407,13 +429,18 @@ $("aim").onclick = async e => {
 })();
 
 function draw() {
-  if (!aiming) drawWho();
+  if (!aiming && !renaming) drawWho();
   const ranked = order();
   $("list").replaceChildren(...ranked.map(i => {
     const c = match.clips[i], li = document.createElement("li"), b = document.createElement("button"), t = document.createElement("span"), d = document.createElement("span");
     li.hidden = !shown(i);
-    t.textContent = clock(c.start) + (plays(c) ? "  ●" : "") + (c.pick === "keep" ? (c.auto ? "  ✓ auto" : c.tag ? "  ✓ " + c.tag : "  ✓") : "");
+    t.textContent = clock(c.start) + (plays(c) ? "  ●" : "") + (c.pick === "keep" ? (c.tag ? "  ✓ " + c.tag : "  ✓") : "");
     t.className = c.pick;
+    if (c.auto) {
+      const why = document.createElement("small");
+      why.textContent = "★ Auto highlight";
+      t.append(why);
+    }
     d.textContent = (likely(i) ? "likely attack · " : "") + Math.round(c.end - c.start) + "s";
     d.className = "dim";
     b.append(t, d);
@@ -439,7 +466,7 @@ function draw() {
   $("bar").replaceChildren(...match.clips.map((c, i) => {
     const part = document.createElement("i");
     part.className = c.pick + (c.auto ? " auto" : "") + (i === at ? " now" : "") + (shown(i) ? "" : " out");
-    part.title = `Rally ${i + 1}, ${clock(c.start)}`;
+    part.title = `Rally ${i + 1}, ${clock(c.start)}${c.auto ? ", auto highlight" : ""}`;
     part.onclick = () => go(i);
     return part;
   }));

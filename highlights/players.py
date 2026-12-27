@@ -335,18 +335,33 @@ def digs(people, mine, touched):
     return out
 
 
+def tosses(clips, ours):
+    """For each clip, whether the ball was only tossed back for the next serve.
+
+    Nobody crouches for a toss, so it looks like our serve. But it is over in one short flight and
+    the real serve follows within seconds, while after a rally the ball has to be fetched first.
+    """
+    gaps = np.array([b[0] - a[1] for a, b in zip(clips, clips[1:])])
+    if not len(gaps) or np.median(gaps) < 1:  # Already cut into rallies: the gaps say nothing.
+        return np.zeros(len(clips), bool)
+    short = np.array([b - a <= 7 for a, b in clips])  # 2 s in the air, plus the 5 s clips add around it
+    return short & np.r_[gaps <= 7, False] & ours
+
+
 def suggest(people, clips, mine=None, touched=()):
     """Indices of clips worth keeping: the player served or touched the ball and their team won.
 
     A low dig counts whoever won, because a great save is worth seeing in a lost rally too.
 
     Without a player, every rally won by the team on the camera's side. The winner of a rally
-    serves the next one, so the winner of the last clip is never known.
+    serves the next one, so the winner of the last clip is never known. Tosses are left out.
     """
+    ours = we_serve(people, [a for a, _ in clips])
+    real = np.flatnonzero(~tosses(clips, ours))
+    clips, ours = [clips[i] for i in real], ours[real]
     starts = [a for a, _ in clips]
-    ours = we_serve(people, starts)
     if mine is None:
-        return [i for i in range(len(clips) - 1) if ours[i + 1]]
+        return [int(real[i]) for i in range(len(clips) - 1) if ours[i + 1]]
     near = _near_camera(people, mine, clips)
     served = serves(people, mine, starts, ours & near)
     saves = digs(people, mine, touched)
@@ -355,5 +370,5 @@ def suggest(people, clips, mine=None, touched=()):
         involved = served[i] or any(a <= t <= b for t in touched)
         won = i + 1 < len(clips) and ours[i + 1] == near[i]
         if (involved and won) or any(a <= t <= b for t in saves):
-            out.append(i)
+            out.append(int(real[i]))
     return out
